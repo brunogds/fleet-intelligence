@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Variáveis de ambiente
+.env
+
+# Docker volumes (gerados localmente, não devem ir pro git)
+docker/volumes/
+
+# Airflow
+airflow/logs/
+airflow/plugins/
+
+# dbt
+dbt/fleet_intelligence/target/
+dbt/fleet_intelligence/dbt_packages/
+
+# Dados brutos (podem ser grandes ou conter dados sensíveis)
+data/raw/
+
+# IDEs
+.vscode/
+.idea/
+*.DS_Store

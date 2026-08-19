@@ -1,0 +1,59 @@
+services:
+
+  postgres:
+    image: postgres:15
+    container_name: fleet_postgres
+    environment:
+      POSTGRES_DB: fleet_intelligence
+      POSTGRES_USER: fleet_user
+      POSTGRES_PASSWORD: fleet_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./volumes/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fleet_user", "-d", "fleet_intelligence"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  airflow-webserver:
+    image: apache/airflow:2.8.1
+    container_name: fleet_airflow_webserver
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://fleet_user:fleet_pass@postgres/fleet_intelligence
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__WEBSERVER__WORKERS: '1'
+      AIRFLOW__WEBSERVER__WORKER_TIMEOUT: '120'
+      AIRFLOW__WEBSERVER__WEB_SERVER_WORKER_TIMEOUT: '120'
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../airflow/dags:/opt/airflow/dags
+    command: webserver
+    deploy:
+      resources:
+        limits:
+          memory: 800m
+
+  airflow-scheduler:
+    image: apache/airflow:2.8.1
+    container_name: fleet_airflow_scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://fleet_user:fleet_pass@postgres/fleet_intelligence
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    volumes:
+      - ../airflow/dags:/opt/airflow/dags
+    command: scheduler
+    deploy:
+      resources:
+        limits:
+          memory: 500m
